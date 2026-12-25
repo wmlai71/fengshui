@@ -39,10 +39,11 @@ button.on{background:#b91c1c;color:white;border-color:#b91c1c}
 <h1>風水飛星羅盤</h1>
 <div class="sub" id="yearLine"></div>
 <div style="text-align:center;margin:6px 0">年份 <input id="yearInput" type="number" value="2026" style="width:90px;padding:8px;font-size:16px;text-align:center;border:1px solid #d1d5db;border-radius:8px"></div>
+<div id="moveInRow" style="display:none;text-align:center;margin:6px 0">入伙年份 <input id="moveInYear" type="number" value="2026" style="width:90px;padding:8px;font-size:16px;text-align:center;border:1px solid #d1d5db;border-radius:8px"></div>
 <div class="tabs">
 <button id="tabYear" class="on">流年飛星</button>
 <button id="tabMonth">流月飛星</button>
-<button id="tabDoor">門向測試</button>
+<button id="tabDoor">排宅盤</button>
 </div>
 <div class="box" style="background:white;border:1px solid #e5e7eb" id="method">請站在空間中央，面向要查的方向，按開始羅盤。</div>
 <div class="compass">
@@ -60,6 +61,9 @@ button.on{background:#b91c1c;color:white;border-color:#b91c1c}
 </div>
 <div class="box red" id="result">按開始羅盤，允許使用方向感應器。</div>
 <button class="start" id="startBtn">開始羅盤</button>
+<div id="houseGrid" style="display:none"></div>
+<button id="starBtn" style="display:none;width:100%;padding:12px;margin-top:10px;border-radius:9px;border:1px solid #d1d5db;background:white;font-size:16px">山星向星解釋</button>
+<button id="mountainBtn" style="display:none;width:100%;padding:12px;margin-top:10px;border-radius:9px;border:1px solid #d1d5db;background:white;font-size:16px">二十四山對應方位</button>
 <div class="note">使用時站在空間中央，遠離金屬和磁鐵手機殼，先校準指南針。</div>
 </div>
 <script>
@@ -96,6 +100,48 @@ function currentMap(){
   const now=new Date();
   return fly(mode==="month"?monthCenter(now):yearCenter(now));
 }
+
+const MOUNTAINS=["子","癸","丑","艮","寅","甲","卯","乙","辰","巽","巳","丙","午","丁","未","坤","申","庚","酉","辛","戌","乾","亥","壬"];
+const YANG=new Set(["乾","坤","艮","巽","甲","庚","丙","壬","寅","申","巳","亥"]);
+const PALACE_OF={子:"正北",癸:"正北",壬:"正北",丑:"東北",艮:"東北",寅:"東北",甲:"正東",卯:"正東",乙:"正東",辰:"東南",巽:"東南",巳:"東南",丙:"正南",午:"正南",丁:"正南",未:"西南",坤:"西南",申:"西南",庚:"正西",酉:"正西",辛:"正西",戌:"西北",乾:"西北",亥:"西北"};
+function flyDir(center,forward){
+  const out={};
+  LUOSHU.forEach((base,i)=>{
+    out[POS[i]]=forward?(((base+center-5-1+9)%9)+1):(((center-(base-5)-1+9)%9)+1);
+  });
+  return out;
+}
+function periodOf(year){ return Math.floor((year-1864)/20)%9+1; }
+function houseChart(headingDeg){
+  const my=parseInt(document.getElementById("moveInYear").value,10)||2026;
+  const period=periodOf(my);
+  const idx=Math.floor(((headingDeg+7.5)%360)/15);
+  const facing=MOUNTAINS[idx], sitting=MOUNTAINS[(idx+12)%24];
+  const yun=flyDir(period,true);
+  const shan=flyDir(yun[PALACE_OF[sitting]],YANG.has(sitting));
+  const xiang=flyDir(yun[PALACE_OF[facing]],YANG.has(facing));
+  let pattern="一般格局";
+  const sitPal=PALACE_OF[sitting], facPal=PALACE_OF[facing];
+  if(shan[sitPal]===period&&xiang[facPal]===period)pattern="旺山旺向，主丁財兩旺。";
+  else if(shan[facPal]===period&&xiang[facPal]===period)pattern="雙星到向，主財運較旺，丁星較弱。向方宜見水。";
+  else if(shan[sitPal]===period&&xiang[sitPal]===period)pattern="雙星到坐，主人丁較旺，財星較弱。坐方宜見山。";
+  else if(shan[facPal]===period&&xiang[sitPal]===period)pattern="上山下水，丁財倒置，宜坐方見水、向方見山化解。";
+  return {period,facing,sitting,yun,shan,xiang,pattern};
+}
+function renderHouse(){
+  if(mode!=="door"||heading===null)return;
+  const h=houseChart(heading);
+  const order=["東南","正南","西南","正東","中央","正西","東北","正北","西北"];
+  document.getElementById("houseGrid").style.display="grid";
+  document.getElementById("houseGrid").style.cssText="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px;text-align:center";
+  document.getElementById("houseGrid").innerHTML=order.map(pos=>
+    `<div style="background:white;border:1px solid #e5e7eb;border-radius:8px;padding:8px">${pos}<br>山${h.shan[pos]} 向${h.xiang[pos]} 運${h.yun[pos]}</div>`).join("");
+  const box=document.getElementById("result");
+  box.className="box green";
+  box.innerHTML=`<div style="font-size:18px;font-weight:700;text-align:center">${h.period}運${h.sitting}山${h.facing}向 ${Math.round(heading)}°</div>
+  <div style="margin-top:6px">格局：${h.pattern}</div>`;
+}
+
 function render(){
   const now=new Date(), map=currentMap();
   document.getElementById("yearLine").textContent=
@@ -118,11 +164,12 @@ function showResult(){
   const box=document.getElementById("result");
   box.className="box "+(s.luck==="吉"?"green":"red");
   let title=`面向${dir} ${Math.round(heading)}° · ${s.name}${s.luck==="凶"?"":""}`;
-  if(mode==="door"){
+  if(mode==="door"){ renderHouse(); return; }
+  if(false){
     const back=DIRS[(idx+4)%8];
-    title=`大門在${dir} ${Math.round(heading)}° · ${s.name}`;
+    title=`向${dir} ${Math.round(heading)}° · 坐${back}`;
     box.innerHTML=`<div style="font-size:18px;font-weight:700;text-align:center">${title}</div>
-    <div style="margin-top:6px">門位飛星${s.name}，背向${back}為坐向。</div>
+    <div style="margin-top:6px">向方飛星${s.name}，坐方${back}飛星${STAR[map[back]].name}。</div>
     <div style="margin-top:6px">${s.text}</div>
     <div style="margin-top:6px"><b>${s.luck==="凶"?"化解":"催旺"}：</b>${s.act.replace(/^(催旺|化解)：/,"")}</div>`;
     return;
@@ -136,8 +183,12 @@ function setMode(m){
   ["Year","Month","Door"].forEach(k=>document.getElementById("tab"+k).classList.remove("on"));
   document.getElementById("tab"+(m==="year"?"Year":m==="month"?"Month":"Door")).classList.add("on");
   document.getElementById("method").textContent=
-    m==="door"?"門位飛星：站在屋中間，面向大門，按開始羅盤。":
+    m==="door"?"排宅盤：站在大門口，面向屋外，按開始羅盤。量到的是向，對面是坐。":
     "請站在空間中央，面向要查的方向，按開始羅盤。";
+  document.getElementById("moveInRow").style.display=m==="door"?"block":"none";
+  document.getElementById("starBtn").style.display=m==="door"?"block":"none";
+  document.getElementById("mountainBtn").style.display=m==="door"?"block":"none";
+  if(m!=="door")document.getElementById("houseGrid").style.display="none";
   render();
 }
 document.getElementById("tabYear").onclick=()=>setMode("year");
@@ -172,7 +223,44 @@ document.querySelectorAll(".dir").forEach(el=>{
   el.firstElementChild.style.transform=`rotate(${-base}deg)`;
 });
 document.getElementById("yearInput").addEventListener("input",render);
+document.getElementById("moveInYear").addEventListener("input",renderHouse);
+document.getElementById("starBtn").onclick=()=>document.getElementById("starPage").style.display="block";
+document.getElementById("starClose").onclick=()=>document.getElementById("starPage").style.display="none";
+document.getElementById("mountainBtn").onclick=()=>document.getElementById("mountainPage").style.display="block";
+document.getElementById("mountainClose").onclick=()=>document.getElementById("mountainPage").style.display="none";
 render();
 </script>
+<div id="mountainPage" style="display:none;position:fixed;inset:0;background:#fff7ed;z-index:99;overflow:auto;padding:16px">
+<div style="max-width:440px;margin:auto">
+<div style="text-align:center;color:#b91c1c;font-size:22px;font-weight:700">二十四山對應方位</div>
+<div style="background:white;border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-top:12px;line-height:1.9">
+北：壬 337.5–352.5°、子 352.5–7.5°、癸 7.5–22.5°<br>
+東北：丑 22.5–37.5°、艮 37.5–52.5°、寅 52.5–67.5°<br>
+東：甲 67.5–82.5°、卯 82.5–97.5°、乙 97.5–112.5°<br>
+東南：辰 112.5–127.5°、巽 127.5–142.5°、巳 142.5–157.5°<br>
+南：丙 157.5–172.5°、午 172.5–187.5°、丁 187.5–202.5°<br>
+西南：未 202.5–217.5°、坤 217.5–232.5°、申 232.5–247.5°<br>
+西：庚 247.5–262.5°、酉 262.5–277.5°、辛 277.5–292.5°<br>
+西北：戌 292.5–307.5°、乾 307.5–322.5°、亥 322.5–337.5°
+</div>
+<button id="mountainClose" style="width:100%;padding:13px;margin-top:12px;border:0;border-radius:9px;background:#b91c1c;color:white;font-size:16px">關閉</button>
+</div></div>
+<div id="starPage" style="display:none;position:fixed;inset:0;background:#fff7ed;z-index:99;overflow:auto;padding:16px">
+<div style="max-width:440px;margin:auto">
+<div style="text-align:center;color:#b91c1c;font-size:22px;font-weight:700">山星向星解釋</div>
+<div style="text-align:center;color:#6b7280;margin-top:4px">山星主人丁健康，向星主財運</div>
+<div style="background:white;border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-top:12px;line-height:1.9">
+1一白：山主人緣桃花，向主事業財運<br>
+2二黑：山主疾病，向主破財、因病破財<br>
+3三碧：山主口舌爭執，向主是非破財<br>
+4四綠：山主學業文昌，向主名氣文職財<br>
+5五黃：山主災病，向主大破財<br>
+6六白：山主權力貴人，向主偏財事業<br>
+7七赤：山主口舌血光，向主破財盜賊<br>
+8八白：山主健康置業，向主正財<br>
+9九紫：山主喜慶健康，向主旺財喜事
+</div>
+<button id="starClose" style="width:100%;padding:13px;margin-top:12px;border:0;border-radius:9px;background:#b91c1c;color:white;font-size:16px">關閉</button>
+</div></div>
 </body>
 </html>
