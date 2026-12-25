@@ -217,6 +217,7 @@ document.getElementById("startBtn").onclick=async()=>{
       if(r!=="granted"){ document.getElementById("result").textContent="未允許方向感應器，請重新按開始羅盤並允許。"; return; }
     }
     window.addEventListener("deviceorientation",onOrient,true);
+    document.getElementById("startBtn").style.display="none";
     document.getElementById("result").textContent="羅盤已開始，轉動手機面向要查的方向。";
   }catch(err){
     document.getElementById("result").textContent="此瀏覽器不能使用指南針，請用手機 Safari 或 Chrome 開啟。";
