@@ -15,9 +15,13 @@ h1{text-align:center;color:#b91c1c;font-size:24px;margin:6px 0}
 button{flex:1;padding:12px;border-radius:9px;border:1px solid #d1d5db;background:white;font-size:16px}
 button.on{background:#b91c1c;color:white;border-color:#b91c1c}
 .compass{width:210px;height:210px;border:3px solid #b91c1c;border-radius:50%;margin:14px auto;position:relative;background:white}
-.dir{position:absolute;font-weight:700;text-align:center}
-.n{top:8px;left:50%;transform:translateX(-50%)}.s{bottom:8px;left:50%;transform:translateX(-50%)}
-.w{left:10px;top:50%;transform:translateY(-50%)}.e{right:10px;top:50%;transform:translateY(-50%)}
+.dial{position:absolute;inset:0;transition:transform .15s linear}
+.dir{position:absolute;left:50%;top:50%;width:64px;height:44px;margin:-22px 0 0 -32px;font-weight:700;text-align:center}
+.dir>span{display:inline-block}
+.n{transform:rotate(0deg) translateY(-78px)}.ne{transform:rotate(45deg) translateY(-78px)}
+.e{transform:rotate(90deg) translateY(-78px)}.se{transform:rotate(135deg) translateY(-78px)}
+.s{transform:rotate(180deg) translateY(-78px)}.sw{transform:rotate(225deg) translateY(-78px)}
+.w{transform:rotate(270deg) translateY(-78px)}.nw{transform:rotate(315deg) translateY(-78px)}
 .arrow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:34px;color:#b91c1c}
 .box{border-radius:11px;padding:12px;margin-top:10px}
 .red{background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d}
@@ -39,10 +43,16 @@ button.on{background:#b91c1c;color:white;border-color:#b91c1c}
 </div>
 <div class="box" style="background:white;border:1px solid #e5e7eb" id="method">請站在空間中央，面向要查的方向，按開始羅盤。</div>
 <div class="compass">
-<div class="dir n">北<br><span id="starN"></span></div>
-<div class="dir s">南<br><span id="starS"></span></div>
-<div class="dir w">西<br><span id="starW"></span></div>
-<div class="dir e">東<br><span id="starE"></span></div>
+<div class="dial" id="dial">
+<div class="dir n"><span>北<br><span id="starN"></span></span></div>
+<div class="dir ne"><span>東北<br><span id="starNE"></span></span></div>
+<div class="dir e"><span>東<br><span id="starE"></span></span></div>
+<div class="dir se"><span>東南<br><span id="starSE"></span></span></div>
+<div class="dir s"><span>南<br><span id="starS"></span></span></div>
+<div class="dir sw"><span>西南<br><span id="starSW"></span></span></div>
+<div class="dir w"><span>西<br><span id="starW"></span></span></div>
+<div class="dir nw"><span>西北<br><span id="starNW"></span></span></div>
+</div>
 <div class="arrow">▲</div>
 </div>
 <div class="box red" id="result">按開始羅盤，允許使用方向感應器。</div>
@@ -95,6 +105,10 @@ function render(){
   document.getElementById("starS").textContent=STAR[map["正南"]].name;
   document.getElementById("starW").textContent=STAR[map["正西"]].name;
   document.getElementById("starE").textContent=STAR[map["正東"]].name;
+  document.getElementById("starNE").textContent=STAR[map["東北"]].name;
+  document.getElementById("starSE").textContent=STAR[map["東南"]].name;
+  document.getElementById("starSW").textContent=STAR[map["西南"]].name;
+  document.getElementById("starNW").textContent=STAR[map["西北"]].name;
   const order=["東南","正東","東北","正南","中央","正北","西南","正西","西北"];
   document.getElementById("grid").innerHTML=order.map(p=>{
     const s=STAR[map[p]];
@@ -137,7 +151,13 @@ function onOrient(e){
   let h=null;
   if(typeof e.webkitCompassHeading==="number") h=e.webkitCompassHeading;
   else if(e.alpha!==null) h=360-e.alpha;
-  if(h!==null){ heading=(h+360)%360; showResult(); }
+  if(h!==null){ heading=(h+360)%360;
+    document.getElementById("dial").style.transform=`rotate(${-heading}deg)`;
+    document.querySelectorAll(".dir").forEach(el=>{
+      const base={n:0,ne:45,e:90,se:135,s:180,sw:225,w:270,nw:315}[el.className.split(" ")[1]];
+      el.firstElementChild.style.transform=`rotate(${heading-base}deg)`;
+    });
+    showResult(); }
 }
 document.getElementById("startBtn").onclick=async()=>{
   try{
@@ -151,6 +171,10 @@ document.getElementById("startBtn").onclick=async()=>{
     document.getElementById("result").textContent="此瀏覽器不能使用指南針，請用手機 Safari 或 Chrome 開啟。";
   }
 };
+document.querySelectorAll(".dir").forEach(el=>{
+  const base={n:0,ne:45,e:90,se:135,s:180,sw:225,w:270,nw:315}[el.className.split(" ")[1]];
+  el.firstElementChild.style.transform=`rotate(${-base}deg)`;
+});
 render();
 </script>
 </body>
