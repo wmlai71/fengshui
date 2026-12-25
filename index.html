@@ -38,6 +38,7 @@ button.on{background:#b91c1c;color:white;border-color:#b91c1c}
 <body><div class="wrap">
 <h1>風水飛星羅盤</h1>
 <div class="sub" id="yearLine"></div>
+<div style="text-align:center;margin:6px 0">年份 <input id="yearInput" type="number" value="2026" style="width:90px;padding:8px;font-size:16px;text-align:center;border:1px solid #d1d5db;border-radius:8px"></div>
 <div class="tabs">
 <button id="tabYear" class="on">流年飛星</button>
 <button id="tabMonth">流月飛星</button>
@@ -59,7 +60,6 @@ button.on{background:#b91c1c;color:white;border-color:#b91c1c}
 </div>
 <div class="box red" id="result">按開始羅盤，允許使用方向感應器。</div>
 <button class="start" id="startBtn">開始羅盤</button>
-<div class="grid" id="grid"></div>
 <div class="note">使用時站在空間中央，遠離金屬和磁鐵手機殼，先校準指南針。</div>
 </div>
 <script>
@@ -83,13 +83,10 @@ function fly(center){
   LUOSHU.forEach((base,i)=>{ out[POS[i]]=((base+center-5-1+9)%9)+1; });
   return out;
 }
-function yearCenter(d){
-  let y=d.getFullYear();
-  if(d.getMonth()<1 || (d.getMonth()===1 && d.getDate()<4)) y--;
-  return ((11-(y%9))%9)||9;
-}
+function selYear(){ const v=parseInt(document.getElementById("yearInput").value,10); return isNaN(v)?2026:v; }
+function yearCenter(d){ const y=selYear(); return ((11-(y%9))%9)||9; }
 function monthCenter(d){
-  const y=d.getFullYear()-(d.getMonth()<1||(d.getMonth()===1&&d.getDate()<4)?1:0);
+  const y=selYear();
   const base={0:8,3:8,6:8,9:8,1:5,4:5,7:5,10:5,2:2,5:2,8:2,11:2}[((y-4)%12+12)%12];
   const mIdx=(d.getMonth()+11)%12; // 寅月=0 approx
   return ((base-mIdx-1+9)%9)+1;
@@ -102,7 +99,7 @@ function currentMap(){
 function render(){
   const now=new Date(), map=currentMap();
   document.getElementById("yearLine").textContent=
-    (mode==="month"?"流月飛星":"流年飛星")+" · 中宮"+STAR[mode==="month"?monthCenter(now):yearCenter(now)].name;
+    selYear()+"年 · "+(mode==="month"?"流月飛星":"流年飛星")+" · 中宮"+STAR[mode==="month"?monthCenter(now):yearCenter(now)].name;
   document.getElementById("starN").textContent=STAR[map["正北"]].name;
   document.getElementById("starS").textContent=STAR[map["正南"]].name;
   document.getElementById("starW").textContent=STAR[map["正西"]].name;
@@ -111,12 +108,9 @@ function render(){
   document.getElementById("starSE").textContent=STAR[map["東南"]].name;
   document.getElementById("starSW").textContent=STAR[map["西南"]].name;
   document.getElementById("starNW").textContent=STAR[map["西北"]].name;
-  const order=["東南","正東","東北","正南","中央","正北","西南","正西","西北"];
-  document.getElementById("grid").innerHTML=order.map(p=>{
-    const s=STAR[map[p]];
-    const cls=s.luck==="吉"?"good":s.luck==="凶"?"bad":"";
-    return `<div class="cell">${p}<br><span class="${cls}">${s.name} ${s.luck}</span></div>`;
-  }).join("");
+  [["starN","正北"],["starNE","東北"],["starE","正東"],["starSE","東南"],["starS","正南"],["starSW","西南"],["starW","正西"],["starNW","西北"]].forEach(([id,pos])=>{
+    document.getElementById(id).parentElement.style.color=(map[pos]===2||map[pos]===5)?"#b91c1c":"";
+  });
   if(heading!==null) showResult();
 }
 function showResult(){
@@ -177,6 +171,7 @@ document.querySelectorAll(".dir").forEach(el=>{
   const base={n:0,ne:45,e:90,se:135,s:180,sw:225,w:270,nw:315}[el.className.split(" ")[1]];
   el.firstElementChild.style.transform=`rotate(${-base}deg)`;
 });
+document.getElementById("yearInput").addEventListener("input",render);
 render();
 </script>
 </body>
