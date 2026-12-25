@@ -229,10 +229,12 @@ document.querySelectorAll(".dir").forEach(el=>{
 });
 document.getElementById("yearInput").addEventListener("input",render);
 document.getElementById("moveInYear").addEventListener("input",()=>{render();renderHouse();});
-document.getElementById("starBtn").onclick=()=>document.getElementById("starPage").style.display="block";
-document.getElementById("starClose").onclick=()=>document.getElementById("starPage").style.display="none";
-document.getElementById("mountainBtn").onclick=()=>document.getElementById("mountainPage").style.display="block";
-document.getElementById("mountainClose").onclick=()=>document.getElementById("mountainPage").style.display="none";
+document.addEventListener("click",e=>{
+  if(e.target.id==="starBtn")document.getElementById("starPage").style.display="block";
+  if(e.target.id==="starClose")document.getElementById("starPage").style.display="none";
+  if(e.target.id==="mountainBtn")document.getElementById("mountainPage").style.display="block";
+  if(e.target.id==="mountainClose")document.getElementById("mountainPage").style.display="none";
+});
 render();
 </script>
 <div id="mountainPage" style="display:none;position:fixed;inset:0;background:#fff7ed;z-index:99;overflow:auto;padding:16px">
