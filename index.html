@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>風水飛星羅盤</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="風水飛星">
+<style>
+body{font-family:-apple-system,sans-serif;margin:0;padding:14px;background:#fff7ed;color:#1f2937}
+.wrap{max-width:440px;margin:auto}
+h1{text-align:center;color:#b91c1c;font-size:24px;margin:6px 0}
+.sub{text-align:center;color:#6b7280;margin-bottom:10px}
+.tabs{display:flex;gap:8px;margin:10px 0}
+button{flex:1;padding:12px;border-radius:9px;border:1px solid #d1d5db;background:white;font-size:16px}
+button.on{background:#b91c1c;color:white;border-color:#b91c1c}
+.compass{width:210px;height:210px;border:3px solid #b91c1c;border-radius:50%;margin:14px auto;position:relative;background:white}
+.dir{position:absolute;font-weight:700;text-align:center}
+.n{top:8px;left:50%;transform:translateX(-50%)}.s{bottom:8px;left:50%;transform:translateX(-50%)}
+.w{left:10px;top:50%;transform:translateY(-50%)}.e{right:10px;top:50%;transform:translateY(-50%)}
+.arrow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:34px;color:#b91c1c}
+.box{border-radius:11px;padding:12px;margin-top:10px}
+.red{background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d}
+.green{background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px;text-align:center}
+.cell{border:1px solid #e5e7eb;border-radius:8px;padding:8px;background:white}
+.good{color:#15803d;font-weight:700}.bad{color:#b91c1c;font-weight:700}
+.note{color:#6b7280;font-size:13px;text-align:center;margin-top:8px}
+.start{width:100%;background:#b91c1c;color:white;border:0;margin-top:12px}
+</style>
+</head>
+<body><div class="wrap">
+<h1>風水飛星羅盤</h1>
+<div class="sub" id="yearLine"></div>
+<div class="tabs">
+<button id="tabYear" class="on">流年飛星</button>
+<button id="tabMonth">流月飛星</button>
+<button id="tabDoor">門向測試</button>
+</div>
+<div class="box" style="background:white;border:1px solid #e5e7eb" id="method">請站在空間中央，面向要查的方向，按開始羅盤。</div>
+<div class="compass">
+<div class="dir n">北<br><span id="starN"></span></div>
+<div class="dir s">南<br><span id="starS"></span></div>
+<div class="dir w">西<br><span id="starW"></span></div>
+<div class="dir e">東<br><span id="starE"></span></div>
+<div class="arrow">▲</div>
+</div>
+<div class="box red" id="result">按開始羅盤，允許使用方向感應器。</div>
+<div class="grid" id="grid"></div>
+<button class="start" id="startBtn">開始羅盤</button>
+<div class="note">使用時站在空間中央，遠離金屬和磁鐵手機殼，先校準指南針。</div>
+</div>
+<script>
+const DIRS=["正北","東北","正東","東南","正南","西南","正西","西北"];
+const STAR={
+1:{name:"一白",luck:"吉",text:"一白貪狼，主人緣、桃花和事業發展。",act:"催旺：放水種植物、藍色或黑色物品，保持明亮。"},
+2:{name:"二黑",luck:"凶",text:"二黑病符，主疾病和健康問題。",act:"化解：放銅鈴、六帝錢或金屬物品，忌紅色和動土。"},
+3:{name:"三碧",luck:"平",text:"三碧是非，主口舌爭執。",act:"化解：放紅色物品或長明燈，以火洩木，忌綠色植物。"},
+4:{name:"四綠",luck:"平",text:"四綠文昌，主學業和文職。",act:"催旺：放文昌塔、綠色植物或書籍，適合書枱。"},
+5:{name:"五黃",luck:"凶",text:"五黃大煞，主災病和破財。",act:"化解：放銅鈴、六帝錢或金屬風鈴，以金洩土；忌紅色、黃色和動土裝修。"},
+6:{name:"六白",luck:"吉",text:"六白武曲，主權力和偏財。",act:"催旺：放金屬物品、黃色或白色物品。"},
+7:{name:"七赤",luck:"平",text:"七赤破軍，主破財和盜賊。",act:"化解：放藍色物品或水種植物，以水洩金。"},
+8:{name:"八白",luck:"吉",text:"八白財星，主正財和置業。",act:"催旺：放聚寶盆、紅色物品，保持明亮整潔。"},
+9:{name:"九紫",luck:"吉",text:"九紫喜慶，主喜事和桃花。",act:"催旺：放紅色物品、燈光或綠色植物。"}
+};
+// 九宮位置順序: 東南,正南,西南,正東,中央,正西,東北,正北,西北 (洛書)
+const LUOSHU=[4,9,2,3,5,7,8,1,6];
+const POS=["東南","正南","西南","正東","中央","正西","東北","正北","西北"];
+function fly(center){
+  const out={};
+  LUOSHU.forEach((base,i)=>{ out[POS[i]]=((base+center-5-1+9)%9)+1; });
+  return out;
+}
+function yearCenter(d){
+  let y=d.getFullYear();
+  if(d.getMonth()<1 || (d.getMonth()===1 && d.getDate()<4)) y--;
+  return ((11-(y%9))%9)||9;
+}
+function monthCenter(d){
+  const y=d.getFullYear()-(d.getMonth()<1||(d.getMonth()===1&&d.getDate()<4)?1:0);
+  const base={0:8,3:8,6:8,9:8,1:5,4:5,7:5,10:5,2:2,5:2,8:2,11:2}[((y-4)%12+12)%12];
+  const mIdx=(d.getMonth()+11)%12; // 寅月=0 approx
+  return ((base-mIdx-1+9)%9)+1;
+}
+let mode="year", heading=null;
+function currentMap(){
+  const now=new Date();
+  return fly(mode==="month"?monthCenter(now):yearCenter(now));
+}
+function render(){
+  const now=new Date(), map=currentMap();
+  document.getElementById("yearLine").textContent=
+    (mode==="month"?"流月飛星":"流年飛星")+" · 中宮"+STAR[mode==="month"?monthCenter(now):yearCenter(now)].name;
+  document.getElementById("starN").textContent=STAR[map["正北"]].name;
+  document.getElementById("starS").textContent=STAR[map["正南"]].name;
+  document.getElementById("starW").textContent=STAR[map["正西"]].name;
+  document.getElementById("starE").textContent=STAR[map["正東"]].name;
+  const order=["東南","正東","東北","正南","中央","正北","西南","正西","西北"];
+  document.getElementById("grid").innerHTML=order.map(p=>{
+    const s=STAR[map[p]];
+    const cls=s.luck==="吉"?"good":s.luck==="凶"?"bad":"";
+    return `<div class="cell">${p}<br><span class="${cls}">${s.name} ${s.luck}</span></div>`;
+  }).join("");
+  if(heading!==null) showResult();
+}
+function showResult(){
+  const idx=Math.round(heading/45)%8, dir=DIRS[idx], map=currentMap(), s=STAR[map[dir]];
+  const box=document.getElementById("result");
+  box.className="box "+(s.luck==="吉"?"green":"red");
+  let title=`面向${dir} ${Math.round(heading)}° · ${s.name}${s.luck==="凶"?"":""}`;
+  if(mode==="door"){
+    const back=DIRS[(idx+4)%8];
+    title=`大門在${dir} ${Math.round(heading)}° · ${s.name}`;
+    box.innerHTML=`<div style="font-size:18px;font-weight:700;text-align:center">${title}</div>
+    <div style="margin-top:6px">門位飛星${s.name}，背向${back}為坐向。</div>
+    <div style="margin-top:6px">${s.text}</div>
+    <div style="margin-top:6px"><b>${s.luck==="凶"?"化解":"催旺"}：</b>${s.act.replace(/^(催旺|化解)：/,"")}</div>`;
+    return;
+  }
+  box.innerHTML=`<div style="font-size:18px;font-weight:700;text-align:center">${title}</div>
+  <div style="margin-top:6px">${s.text}</div>
+  <div style="margin-top:6px"><b>${s.luck==="凶"?"化解":"催旺"}：</b>${s.act.replace(/^(催旺|化解)：/,"")}</div>`;
+}
+function setMode(m){
+  mode=m;
+  ["Year","Month","Door"].forEach(k=>document.getElementById("tab"+k).classList.remove("on"));
+  document.getElementById("tab"+(m==="year"?"Year":m==="month"?"Month":"Door")).classList.add("on");
+  document.getElementById("method").textContent=
+    m==="door"?"門位飛星：站在屋中間，面向大門，按開始羅盤。":
+    "請站在空間中央，面向要查的方向，按開始羅盤。";
+  render();
+}
+document.getElementById("tabYear").onclick=()=>setMode("year");
+document.getElementById("tabMonth").onclick=()=>setMode("month");
+document.getElementById("tabDoor").onclick=()=>setMode("door");
+function onOrient(e){
+  let h=null;
+  if(typeof e.webkitCompassHeading==="number") h=e.webkitCompassHeading;
+  else if(e.alpha!==null) h=360-e.alpha;
+  if(h!==null){ heading=(h+360)%360; showResult(); }
+}
+document.getElementById("startBtn").onclick=async()=>{
+  try{
+    if(typeof DeviceOrientationEvent!=="undefined" && DeviceOrientationEvent.requestPermission){
+      const r=await DeviceOrientationEvent.requestPermission();
+      if(r!=="granted"){ document.getElementById("result").textContent="未允許方向感應器，請重新按開始羅盤並允許。"; return; }
+    }
+    window.addEventListener("deviceorientation",onOrient,true);
+    document.getElementById("result").textContent="羅盤已開始，轉動手機面向要查的方向。";
+  }catch(err){
+    document.getElementById("result").textContent="此瀏覽器不能使用指南針，請用手機 Safari 或 Chrome 開啟。";
+  }
+};
+render();
+</script>
+</body>
+</html>
